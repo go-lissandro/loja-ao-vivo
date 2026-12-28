@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: 'Loja fictícia de chás, feita para aguentar o pico de uma live.',
 };
 
-export default async function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="pt-BR">
       <body>

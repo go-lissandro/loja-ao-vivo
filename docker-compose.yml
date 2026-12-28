@@ -11,4 +11,45 @@ services:
     command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
     ports: ['6379:6379']
     volumes: ['redis:/data']
-volumes: { pg: {}, redis: {} }
+
+  # Everything below starts only with a profile: `app` is the whole store, `analise` is SonarQube.
+  migrate:
+    profiles: [app]
+    build: { context: ., target: tools }
+    environment: &app
+      NODE_ENV: development
+      DATABASE_URL: postgresql://loja:loja@postgres:5432/loja?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev-only-secret-change-me-please-32chars
+      WEBHOOK_SECRET: dev-only-webhook-secret-change-me-32
+      ERP_FAILURE_RATE: '0.2'
+      ERP_LOST_REPLY_RATE: '0.1'
+      ERP_LATENCY_MS: '400'
+    command: sh -c "pnpm exec prisma migrate deploy && pnpm seed"
+    depends_on: { postgres: { condition: service_healthy } }
+  api:
+    profiles: [app]
+    build: { context: ., target: api }
+    environment: *app
+    depends_on: { migrate: { condition: service_completed_successfully }, redis: { condition: service_started } }
+  worker:
+    profiles: [app]
+    build: { context: ., target: api }
+    command: ['node', 'dist/worker.js']
+    environment: *app
+    healthcheck: { disable: true }
+    depends_on: { migrate: { condition: service_completed_successfully }, redis: { condition: service_started } }
+  web:
+    profiles: [app]
+    build: { context: ., target: web }
+    environment: { API_URL: 'http://api:4000' }
+    ports: ['3000:3000']
+    depends_on: { api: { condition: service_healthy } }
+
+  sonarqube:
+    profiles: [analise]
+    image: sonarqube:community
+    ports: ['9000:9000']
+    volumes: ['sonar:/opt/sonarqube/data']
+
+volumes: { pg: {}, redis: {}, sonar: {} }

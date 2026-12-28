@@ -6,7 +6,7 @@ import { read } from '@/lib/server-api';
 
 export const metadata: Metadata = { title: 'Pedido' };
 
-export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function OrderPage({ params }: Readonly<{ params: Promise<{ id: string }> }>) {
   const { id } = await params;
   const order = await read(`/orders/${encodeURIComponent(id)}`, OrderSchema, `/pedidos/${id}`);
   return (

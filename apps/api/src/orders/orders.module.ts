@@ -91,7 +91,11 @@ const SUBSCRIBER = Symbol('SUBSCRIBER');
   controllers: [OrdersController],
   providers: [
     { provide: SUBSCRIBER, inject: [ENV], useFactory: (env: Env) => createDurableRedis(env.REDIS_URL) },
-    { provide: OrderChannel, inject: [SUBSCRIBER], useFactory: (redis: Redis) => new OrderChannel(redis) },
+    { provide: OrderChannel, inject: [SUBSCRIBER], useFactory: (redis: Redis) => {
+      const channel = new OrderChannel(redis);
+      channel.open();
+      return channel;
+    } },
   ],
 })
 export class OrdersModule implements OnApplicationShutdown {

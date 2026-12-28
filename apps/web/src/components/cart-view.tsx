@@ -7,7 +7,7 @@ import { RequestError, send } from '@/lib/client-api';
 import { money } from '@/lib/format';
 import { Tin } from './tin';
 
-export function CartView({ signedIn }: { signedIn: boolean }) {
+export function CartView({ signedIn }: Readonly<{ signedIn: boolean }>) {
   const { items, key } = useCart();
   const router = useRouter();
   const [sending, setSending] = useState(false);

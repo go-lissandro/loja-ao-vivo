@@ -63,8 +63,8 @@ label { display: grid; gap: 6px; font-weight: 600; }
 input { font: inherit; min-height: 48px; padding: 8px 14px; border: 1.5px solid #8b839c; border-radius: 10px; width: 100%; background: #fff; color: inherit; }
 .demo { background: var(--field); border-radius: 12px; padding: 16px 18px; font-size: 16px; }
 
-.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 2px; border-radius: 14px; overflow: hidden; }
-.numbers div { background: var(--field); padding: 18px; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.numbers { display: flex; flex-wrap: wrap; margin: 0; gap: 2px; border-radius: 14px; overflow: hidden; }
+.numbers div { flex: 1 1 150px; background: var(--field); padding: 18px; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .numbers dt { color: var(--soft); font-size: 15px; line-height: 1.25; } .numbers dd { margin: 0; font-size: 36px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .numbers div[data-alert=true] { background: var(--berry); color: #fff; } .numbers div[data-alert=true] dt { color: #fff; }
 .stock input { width: 104px; }
@@ -76,3 +76,6 @@ input { font: inherit; min-height: 48px; padding: 8px 14px; border: 1.5px solid 
 }
 @media (max-width: 420px) { .bar { padding-inline: 14px; } .bar nav { font-size: 15px; gap: 12px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.lines:empty { display: none; }
+@media (min-width: 900px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr 1fr; gap: 28px 14px; } .shelf { padding: 18px 18% 10px; } .grid strong { font-size: 18px; } }

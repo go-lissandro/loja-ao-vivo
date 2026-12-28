@@ -3,7 +3,7 @@ import type { Product } from '@loja/contracts';
 import { useState } from 'react';
 import { cart } from '@/lib/cart';
 
-export function AddToCart({ product }: { product: Product }) {
+export function AddToCart({ product }: Readonly<{ product: Product }>) {
   const [added, setAdded] = useState(false);
   if (product.stock === 0) return <button disabled>Esgotado</button>;
   return (

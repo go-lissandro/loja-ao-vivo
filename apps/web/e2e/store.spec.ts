@@ -60,7 +60,7 @@ test('C2 dois cliques rápidos geram um pedido só', async ({ page }) => {
     button.click();
   });
   await expect(page).toHaveURL(/\/pedidos\//);
-  expect((await orders(page.request)).length).toBe(before + 1);
+  expect(await orders(page.request)).toHaveLength(before + 1);
 });
 
 test('C3 avisa o que acabou e mantém o carrinho', async ({ page, browser }) => {

@@ -1,13 +1,13 @@
 'use client';
 import type { Order, Overview, Product } from '@loja/contracts';
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { type SubmitEvent, useCallback, useEffect, useState } from 'react';
 import { send } from '@/lib/client-api';
 import { dateTime, money, shortId } from '@/lib/format';
 import { REASON_TEXT } from '@/lib/status';
 
 const EVERY_MS = 3_000;
 
-export function Dashboard({ initial }: { initial: Overview }) {
+export function Dashboard({ initial }: Readonly<{ initial: Overview }>) {
   const [overview, setOverview] = useState(initial);
   const [stopped, setStopped] = useState<Order[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -48,7 +48,7 @@ export function Dashboard({ initial }: { initial: Overview }) {
     await load().catch(() => undefined);
   }
 
-  function saveStock(event: FormEvent<HTMLFormElement>, product: Product) {
+  function saveStock(event: SubmitEvent<HTMLFormElement>, product: Product) {
     event.preventDefault();
     const stock = Number(new FormData(event.currentTarget).get('stock'));
     void act(send(`/admin/products/${product.id}`, { method: 'PATCH', body: { stock } }), `Estoque de ${product.name}: ${stock}.`);

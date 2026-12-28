@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useCart } from '@/lib/cart';
 import { send } from '@/lib/client-api';
 
-export function Header({ session }: { session: Session | null }) {
+export function Header({ session }: Readonly<{ session: Session | null }>) {
   const router = useRouter();
   const count = useCart().items.reduce((sum, i) => sum + i.quantity, 0);
-  const label = count === 0 ? 'Carrinho, vazio' : `Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}`;
+  const units = count === 1 ? '1 item' : `${count} itens`;
+  const label = `Carrinho, ${count === 0 ? 'vazio' : units}`;
 
   async function leave() {
     await send('/session/logout', { method: 'POST' }).catch(() => undefined);

@@ -71,3 +71,15 @@ As fases 1 a 4 (API) tiveram os testes escritos junto com o código. A partir da
 | C4 Pedido de outra pessoa | A página mostra "não encontrado" |
 | C5 Pedido parado | A equipe vê o pedido no painel e manda tentar de novo |
 | C6 Celular | A vitrine não rola para o lado numa tela de 360 px |
+
+### Medição do pico (fase 6)
+
+Metas escritas antes de medir, numa máquina só, com banco, Redis, API, fila e gerador de carga juntos:
+
+| Medida | Meta |
+|---|---|
+| M1 Catálogo, 100 conexões por 10 s | 99% das respostas em até 100 ms, nenhum erro |
+| M2 500 compradores, 100 unidades, cada um clicando duas vezes ao mesmo tempo | Exatamente 100 pedidos, estoque 0, nenhum erro 5xx |
+| M3 Fila com o ERP falhando 20% e perdendo 10% das respostas | Os 100 pedidos terminam confirmados ou no painel, com no máximo 1 registro cada no ERP |
+
+`pnpm peak` mede e **falha** se uma meta não for cumprida.

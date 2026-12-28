@@ -18,9 +18,12 @@ export class RedisOrderNotifier implements OrderNotifier {
 export class OrderChannel {
   private readonly emitter = new EventEmitter().setMaxListeners(0);
 
-  constructor(redis: Redis) {
-    redis.on('message', (_channel, orderId) => this.emitter.emit(orderId));
-    void redis.subscribe(CHANNEL).catch(() => undefined);
+  constructor(private readonly redis: Redis) {}
+
+  /** ioredis subscribes again by itself when the connection comes back. */
+  open(): void {
+    this.redis.on('message', (_channel, orderId) => this.emitter.emit(orderId));
+    this.redis.subscribe(CHANNEL).catch(() => undefined);
   }
 
   listen(orderId: string, onChange: () => void): () => void {

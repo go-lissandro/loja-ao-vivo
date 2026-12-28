@@ -5,7 +5,7 @@ import { Tin } from '@/components/tin';
 import { money } from '@/lib/format';
 import { read } from '@/lib/server-api';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 const load = async ({ params }: Props) => read(`/products/${encodeURIComponent((await params).slug)}`, ProductSchema);
 
 export async function generateMetadata(props: Props) {

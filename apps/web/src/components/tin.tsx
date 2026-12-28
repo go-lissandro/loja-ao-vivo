@@ -1,5 +1,5 @@
 /** Each tea is a tin. The drawing comes from the product's own tone, so no image needs to load in a live. */
-export function Tin({ tone, name, leaves = 5 }: { tone: string; name: string; leaves?: number }) {
+export function Tin({ tone, name, leaves = 5 }: Readonly<{ tone: string; name: string; leaves?: number }>) {
   return (
     <svg className="tin" viewBox="0 0 200 250" role="img" aria-label={`Lata de ${name}`}>
       <ellipse cx="100" cy="236" rx="78" ry="10" fill="#1d1233" opacity=".18" />

@@ -4,7 +4,9 @@ import { PrismaCheckoutStore } from '../src/checkout/infra/prisma-checkout.store
 import { type Harness, startApp } from './harness';
 
 let h: Harness;
-beforeAll(async () => void (h = await startApp()));
+beforeAll(async () => {
+  h = await startApp();
+});
 beforeEach(() => h.reset());
 afterAll(() => h.stop());
 

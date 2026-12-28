@@ -58,7 +58,8 @@ export const cart = {
   },
   setQuantity(productId: string, quantity: number) {
     const bounded = Math.min(MAX_PER_ITEM, quantity);
-    write(read().items.flatMap((i) => (i.productId !== productId ? [i] : bounded < 1 ? [] : [{ ...i, quantity: bounded }])));
+    const items = read().items.map((i) => (i.productId === productId ? { ...i, quantity: bounded } : i));
+    write(items.filter((i) => i.quantity > 0));
   },
   clear: () => write([]),
 };

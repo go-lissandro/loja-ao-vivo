@@ -3,7 +3,7 @@ import { type Order, OrderSchema } from '@loja/contracts';
 import { useEffect, useState } from 'react';
 import { STATUS_TEXT } from '@/lib/status';
 
-export function LiveStatus({ initial }: { initial: Order }) {
+export function LiveStatus({ initial }: Readonly<{ initial: Order }>) {
   const [order, setOrder] = useState(initial);
   const done = order.status === 'INTEGRATED';
 

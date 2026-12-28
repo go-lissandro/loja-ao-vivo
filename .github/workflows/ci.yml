@@ -1,14 +1,20 @@
 name: CI
+
 on:
   push: { branches: [main] }
   pull_request:
+
+permissions: { contents: read }
+concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }
+
 jobs:
-  check:
+  qualidade:
+    name: Qualidade e testes
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
-      DATABASE_URL: postgresql://loja:loja@localhost:5432/loja_test?schema=public
+      DATABASE_URL: postgresql://loja:loja@localhost:5432/loja?schema=public
       TEST_DATABASE_URL: postgresql://loja:loja@localhost:5432/loja_test?schema=public
-      TEST_REDIS_URL: redis://localhost:6379/15
     services:
       postgres:
         image: postgres:16-alpine
@@ -19,12 +25,46 @@ jobs:
         image: redis:7-alpine
         ports: ['6379:6379']
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false } # Sonar compares with the history.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm test
+      - name: Testes com cobertura mínima
+        run: pnpm test:cov
       - run: pnpm build
+      - name: As migrações aplicam e o banco fica igual ao schema
+        working-directory: apps/api
+        run: |
+          psql "postgresql://loja:loja@localhost:5432/postgres" -c 'CREATE DATABASE loja'
+          pnpm exec prisma migrate deploy
+          pnpm exec prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+      - name: SonarQube
+        # Skipped until the SONAR_TOKEN secret exists.
+        env: { SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}' }
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+
+  casos-de-uso:
+    name: Casos de uso no navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Sobe a loja inteira, nas mesmas imagens de produção
+        run: docker compose --profile app up --build --detach --wait --wait-timeout 300 web worker
+      - run: pnpm build:contracts && pnpm e2e
+      - if: failure()
+        run: docker compose --profile app logs --tail 200
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: playwright, path: apps/web/test-results }

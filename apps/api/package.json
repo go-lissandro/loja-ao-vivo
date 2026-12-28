@@ -11,7 +11,8 @@
     "test": "vitest run",
     "seed": "tsx prisma/seed.ts",
     "peak": "tsx scripts/peak.ts",
-    "demo:webhook": "tsx scripts/demo-webhook.ts"
+    "demo:webhook": "tsx scripts/demo-webhook.ts",
+    "test:cov": "vitest run --coverage"
   },
   "dependencies": {
     "@loja/contracts": "workspace:*",
@@ -21,7 +22,7 @@
     "@nestjs/platform-express": "^11.2.12",
     "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.19.3",
-    "bullmq": "^5.0.0",
+    "bullmq": "^6.9.3",
     "cookie-parser": "^1.4.7",
     "ioredis": "^5.8.0",
     "nestjs-pino": "^4.4.0",
@@ -41,6 +42,7 @@
     "@types/node": "^22.20.7",
     "@types/pg": "^8.15.0",
     "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "autocannon": "^8.0.0",
     "concurrently": "^9.0.0",
     "prisma": "^6.19.3",

@@ -14,7 +14,9 @@ import { type Harness, startApp, startWorker } from './harness';
 let h: Harness;
 let worker: INestApplicationContext | undefined;
 const original = { ...JOB_OPTIONS };
-beforeAll(async () => void (h = await startApp()));
+beforeAll(async () => {
+  h = await startApp();
+});
 beforeEach(async () => {
   Object.assign(JOB_OPTIONS, { attempts: 3, backoff: { type: 'fixed', delay: 20 } });
   await h.reset();
@@ -51,7 +53,7 @@ describe('R6 ERP down', () => {
 
     const admin = await h.login('equipe@loja.test');
     const clicks = await Promise.all([1, 2].map(() => h.http.post(`/admin/orders/${id}/retry`).set('Cookie', admin)));
-    expect(clicks.map((c) => c.status).sort()).toEqual([202, 409]);
+    expect(new Set(clicks.map((c) => c.status))).toEqual(new Set([202, 409]));
     worker = await startWorker();
     await eventually(async () => expect(await statusOf(id)).toBe('INTEGRATED'));
   });

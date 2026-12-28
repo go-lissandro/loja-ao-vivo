@@ -39,7 +39,7 @@ export default async function Home() {
   );
 }
 
-function Stock({ units }: { units: number }) {
+function Stock({ units }: Readonly<{ units: number }>) {
   if (units === 0) return <span className="low">Esgotado</span>;
   return units <= 5 ? <span className="low">Últimas {units}</span> : null;
 }

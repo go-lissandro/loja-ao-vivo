@@ -1,14 +1,14 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { send } from '@/lib/client-api';
 
-export function LoginForm({ back }: { back: string }) {
+export function LoginForm({ back }: Readonly<{ back: string }>) {
   const router = useRouter();
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setSending(true);
     setError('');

@@ -47,6 +47,6 @@ export class PlaceOrderUseCase {
 }
 
 export function hashItems(items: { productId: string; quantity: number }[]): string {
-  const canonical = items.map((i) => `${i.productId}x${i.quantity}`).sort().join('|');
+  const canonical = items.map((i) => `${i.productId}x${i.quantity}`).sort((a, b) => a.localeCompare(b)).join('|');
   return createHash('sha256').update(canonical).digest('hex');
 }
