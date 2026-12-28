@@ -24,7 +24,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['@nestjs/*', '@prisma/*', 'ioredis', 'bullmq', '**/infra/**', '**/http/**'], message: 'Regra de negócio não depende de infraestrutura.' }] },
+        { patterns: [{ group: ['@nestjs/*', '@prisma/*', 'ioredis', 'bullmq', '**/infra/**', '**/platform/!(app-error)'], message: 'Regra de negócio não depende de infraestrutura.' }] },
       ],
     },
   },

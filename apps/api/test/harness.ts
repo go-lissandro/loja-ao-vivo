@@ -31,6 +31,9 @@ export async function startApp() {
   await app.listen(0);
   const prisma = app.get(PrismaService);
   const http = request(app.getHttpServer());
+  const prices = new Map<string, number>();
+  type Items = { productId: string; quantity: number }[];
+  const total = (items: Items) => items.reduce((sum, i) => sum + (prices.get(i.productId) ?? 0) * i.quantity, 0);
 
   return {
     app, prisma, redis, http,
@@ -38,6 +41,8 @@ export async function startApp() {
       await prisma.$executeRaw`TRUNCATE "OutboxEvent", "WebhookEvent", "ErpSalesOrder", "Order", "Product", "User" CASCADE`;
       await redis.flushdb();
       await seed(prisma);
+      prices.clear();
+      for (const p of await prisma.product.findMany()) prices.set(p.id, p.priceCents);
     },
     async login(email: string): Promise<string> {
       const res = await http.post('/session').send({ email, password: 'demo1234' }).expect(200);
@@ -47,7 +52,10 @@ export async function startApp() {
       return prisma.product.findUniqueOrThrow({ where: { slug } });
     },
     buy(cookie: string, productId: string, quantity = 1, key: string = randomUUID()) {
-      return http.post('/orders').set('Cookie', cookie).set('Idempotency-Key', key).send({ items: [{ productId, quantity }] });
+      return this.buyCart(cookie, [{ productId, quantity }], key);
+    },
+    buyCart(cookie: string, items: Items, key: string = randomUUID()) {
+      return http.post('/orders').set('Cookie', cookie).set('Idempotency-Key', key).send({ items, totalCents: total(items) });
     },
     async stop() {
       await app.close();

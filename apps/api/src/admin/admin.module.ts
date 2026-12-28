@@ -10,7 +10,7 @@ import { orderInclude, toOrder } from '../orders/orders.module';
 import { ENV, type Env } from '../platform/env';
 import { parse, uuidOr404 } from '../platform/errors';
 import { PrismaService } from '../platform/prisma.service';
-import { RetryOrderUseCase } from './retry-order.usecase';
+import { OrderRetry } from './order-retry';
 
 @AdminOnly()
 @Controller('admin')
@@ -19,7 +19,7 @@ class AdminController {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(Queue) private readonly queue: Queue,
     @Inject(Catalog) private readonly catalog: Catalog,
-    @Inject(RetryOrderUseCase) private readonly retryOrder: RetryOrderUseCase,
+    @Inject(OrderRetry) private readonly retryOrder: OrderRetry,
   ) {}
 
   @Get('overview')
@@ -75,7 +75,7 @@ class AdminController {
   controllers: [AdminController],
   providers: [
     { provide: Queue, inject: [ENV], useFactory: (env: Env) => new Queue(QUEUE_NAME, { connection: { url: env.REDIS_URL } }) },
-    { provide: RetryOrderUseCase, inject: [PrismaService], useFactory: (p: PrismaService) => new RetryOrderUseCase(p) },
+    { provide: OrderRetry, inject: [PrismaService], useFactory: (p: PrismaService) => new OrderRetry(p) },
   ],
 })
 export class AdminModule implements OnApplicationShutdown {

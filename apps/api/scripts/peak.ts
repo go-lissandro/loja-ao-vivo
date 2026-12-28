@@ -70,7 +70,7 @@ async function purchases(url: string): Promise<string[]> {
     const res = await fetch(`${url}/orders`, {
       method: 'POST',
       headers: { cookie, 'content-type': 'application/json', 'idempotency-key': key },
-      body: JSON.stringify({ items: [{ productId: product.id, quantity: 1 }] }),
+      body: JSON.stringify({ items: [{ productId: product.id, quantity: 1 }], totalCents: product.priceCents }),
     });
     await res.arrayBuffer();
     times.push(performance.now() - start);

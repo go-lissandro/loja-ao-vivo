@@ -6,9 +6,10 @@ export interface CacheStore {
   /** Saves only if the key was not invalidated since `version` was read. */
   set(key: string, value: string, ttlMs: number, version: number): Promise<void>;
   invalidate(key: string): Promise<void>;
-  /** Returns true for only one caller until the lock expires. */
-  lock(key: string, ttlMs: number): Promise<boolean>;
-  unlock(key: string): Promise<void>;
+  /** Gives a token to only one caller until the lock expires, and null to the others. */
+  lock(key: string, ttlMs: number): Promise<string | null>;
+  /** Does nothing if the lock already belongs to another token. */
+  unlock(key: string, token: string): Promise<void>;
 }
 
 type Entry<T> = { value: T; freshUntil: number };
@@ -34,7 +35,7 @@ export class SwrCache {
     if (!entry) return this.once(key, () => this.fill(key, load));
     if (entry.freshUntil <= this.now()) {
       // Nobody waits for the refresh. If it fails, the next reader tries again.
-      void this.once(key, () => this.refresh(key, load)).catch(() => undefined);
+      void this.once(`${key}:refresh`, () => this.refresh(key, load)).catch(() => undefined);
     }
     return entry.value;
   }
@@ -52,36 +53,35 @@ export class SwrCache {
     return promise;
   }
 
-  /** Between processes, whoever takes the lock goes to the database; the others wait a little. */
+  /**
+   * Between processes, whoever takes the lock goes to the database; the others wait a little.
+   * They keep trying the lock too: the owner may finish without leaving a value.
+   */
   private async fill<T>(key: string, load: () => Promise<T>): Promise<T> {
-    const locked = await this.store.lock(key, this.options.lockMs).catch(() => false);
-    if (locked) return this.loadAndUnlock(key, load);
-    if (await this.isUp(key)) {
-      const deadline = this.now() + this.options.waitMs;
-      while (this.now() < deadline) {
-        await sleep(25);
-        const entry = await this.read<T>(key);
-        if (entry) return entry.value;
-      }
+    const deadline = this.now() + this.options.waitMs;
+    while (this.now() < deadline) {
+      const lock = await this.store.lock(key, this.options.lockMs).catch(() => 'cache down' as const);
+      if (lock === 'cache down') break;
+      if (lock) return this.loadAndUnlock(key, lock, load);
+      await sleep(25);
+      const entry = await this.read<T>(key);
+      if (entry) return entry.value;
     }
     return this.loadAndStore(key, load);
   }
 
   private async refresh<T>(key: string, load: () => Promise<T>): Promise<void> {
-    if (await this.store.lock(key, this.options.lockMs)) await this.loadAndUnlock(key, load);
+    const token = await this.store.lock(key, this.options.lockMs);
+    if (token) await this.loadAndUnlock(key, token, load);
   }
 
   /** Only who took the lock gives it back, also when the load fails. */
-  private async loadAndUnlock<T>(key: string, load: () => Promise<T>): Promise<T> {
+  private async loadAndUnlock<T>(key: string, token: string, load: () => Promise<T>): Promise<T> {
     try {
       return await this.loadAndStore(key, load);
     } finally {
-      await this.store.unlock(key).catch(() => undefined);
+      await this.store.unlock(key, token).catch(() => undefined);
     }
-  }
-
-  private isUp(key: string): Promise<boolean> {
-    return this.store.version(key).then(() => true, () => false);
   }
 
   private async loadAndStore<T>(key: string, load: () => Promise<T>): Promise<T> {

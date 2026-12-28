@@ -11,6 +11,6 @@ Dois cuidados para o pico:
 
 Quem chega depois do fim recebe "esgotado" com uma leitura, sem disputar a linha. Esse atalho não decide nada: quem decide continua sendo o `UPDATE`.
 
-**O que custa.** As compras de um mesmo produto entram em fila no banco. Na medição, 1.000 cliques simultâneos levaram até 4,4 s para receber resposta, sem erro.
+**O que custa.** As compras de um mesmo produto entram em fila no banco. Na medição, 1.000 cliques simultâneos levaram até 5 s para receber resposta, sem erro.
 
 **Quando mudar.** Se a live passar disso, o caminho é reservar no Redis com um contador atômico e gravar no banco em seguida. É bem mais rápido, mas passa a existir o risco de os dois discordarem. Não vale antes de precisar.

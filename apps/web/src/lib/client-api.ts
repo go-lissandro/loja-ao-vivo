@@ -3,6 +3,7 @@ import type { ApiError } from '@loja/contracts';
 export class RequestError extends Error {
   constructor(
     readonly status: number,
+    readonly code: string,
     message: string,
   ) {
     super(message);
@@ -18,11 +19,11 @@ export async function send<T>(path: string, init: { method?: string; body?: unkn
     headers,
     ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
   }).catch(() => {
-    throw new RequestError(0, 'Sem conexão. Tente de novo: seu pedido não será duplicado.');
+    throw new RequestError(0, 'OFFLINE', 'Sem conexão. Tente de novo: seu pedido não será duplicado.');
   });
   if (!res.ok) {
     const error = (await res.json().catch(() => null)) as ApiError | null;
-    throw new RequestError(res.status, error?.message ?? 'Algo falhou. Tente de novo.');
+    throw new RequestError(res.status, error?.code ?? 'UNKNOWN', error?.message ?? 'Algo falhou. Tente de novo.');
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }

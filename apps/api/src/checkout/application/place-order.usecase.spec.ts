@@ -30,13 +30,27 @@ function shop(stock: number) {
   };
   return { useCase: new PlaceOrderUseCase(store), transaction, orders };
 }
-const buy = (idempotencyKey: string) => ({ userId: 'ana', idempotencyKey, items: [{ productId: 'tea', quantity: 1 }] });
+const buy = (idempotencyKey: string, totalCents = 100) => ({
+  userId: 'ana', idempotencyKey, totalCents, items: [{ productId: 'tea', quantity: 1 }],
+});
 
 describe('PlaceOrderUseCase', () => {
   it('R11: a sold out product is refused without opening a transaction', async () => {
     const { useCase, transaction } = shop(0);
     await expect(useCase.execute(buy('k1'))).rejects.toMatchObject({ code: 'OUT_OF_STOCK' });
     expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it('R19: refuses when the total on the screen is not the total of the store', async () => {
+    const { useCase, orders } = shop(5);
+    await expect(useCase.execute(buy('k1', 90))).rejects.toMatchObject({ code: 'PRICE_CHANGED' });
+    expect(orders).toHaveLength(0);
+  });
+
+  it('R19: a repeated click after a price change still finds the order', async () => {
+    const { useCase } = shop(5);
+    const first = await useCase.execute(buy('k1'));
+    expect(await useCase.execute(buy('k1', 90))).toEqual({ orderId: first.orderId, created: false });
   });
 
   it('R11: who bought the last unit and clicks again gets the same order, not "sold out"', async () => {

@@ -9,13 +9,26 @@ export function LiveStatus({ initial }: Readonly<{ initial: Order }>) {
 
   useEffect(() => {
     if (done) return; // Nothing else will change: free the connection.
-    // EventSource reconnects by itself, and the server sends the current status on every connection.
-    const source = new EventSource(`/api/orders/${initial.id}/events`);
-    source.addEventListener('order', (event: MessageEvent<string>) => {
-      const next = OrderSchema.safeParse(JSON.parse(event.data));
-      if (next.success) setOrder(next.data);
-    });
-    return () => source.close();
+    let source: EventSource;
+    let retry: ReturnType<typeof setTimeout>;
+    // The server sends the current status on every connection, so nothing is missed in between.
+    const connect = () => {
+      source = new EventSource(`/api/orders/${initial.id}/events`);
+      source.addEventListener('order', (event: MessageEvent<string>) => {
+        const next = OrderSchema.safeParse(JSON.parse(event.data));
+        if (next.success) setOrder(next.data);
+      });
+      source.addEventListener('error', () => {
+        // EventSource survives a dropped connection, but gives up for good on an answer like 503.
+        // The random part keeps thousands of pages from coming back in the same instant.
+        if (source.readyState === EventSource.CLOSED) retry = setTimeout(connect, 2_000 + Math.random() * 3_000);
+      });
+    };
+    connect();
+    return () => {
+      clearTimeout(retry);
+      source.close();
+    };
   }, [initial.id, done]);
 
   const text = STATUS_TEXT[order.status];

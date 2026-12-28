@@ -6,7 +6,8 @@ import { Observable } from 'rxjs';
 import { CurrentUser } from '../auth/access';
 import { OrderChannel } from '../integration/infra/order-channel';
 import { ENV, type Env } from '../platform/env';
-import { AppError, uuidOr404 } from '../platform/errors';
+import { AppError } from '../platform/app-error';
+import { uuidOr404 } from '../platform/errors';
 import { PrismaService } from '../platform/prisma.service';
 import { createDurableRedis } from '../platform/redis';
 

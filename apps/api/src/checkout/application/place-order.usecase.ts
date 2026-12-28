@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { PlaceOrderInput } from '@loja/contracts';
-import { AppError } from '../../platform/errors';
+import { AppError } from '../../platform/app-error';
 import { priceOrder } from '../domain/order';
 import type { CheckoutStore } from './ports';
 
@@ -22,6 +22,10 @@ export class PlaceOrderUseCase {
     const missing = lines.find((l) => (products.find((p) => p.id === l.productId)?.stock ?? 0) < l.quantity);
     if (missing) {
       return (await this.repeated(dedupeKey, requestHash)) ?? soldOut(missing.name);
+    }
+
+    if (totalCents !== command.totalCents) {
+      return (await this.repeated(dedupeKey, requestHash)) ?? priceChanged();
     }
 
     const orderId = await this.store.transaction(async (tx) => {
@@ -56,6 +60,10 @@ export class PlaceOrderUseCase {
     }
     return { orderId: existing.id, created: false };
   }
+}
+
+function priceChanged(): never {
+  throw new AppError('PRICE_CHANGED', 'O preço mudou. Confira o novo total antes de comprar.');
 }
 
 function soldOut(name: string): never {

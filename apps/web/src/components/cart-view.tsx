@@ -1,8 +1,9 @@
 'use client';
+import type { Product } from '@loja/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { cart, MAX_PER_ITEM, useCart } from '@/lib/cart';
+import { cart, MAX_PER_ITEM, totalOf, useCart } from '@/lib/cart';
 import { RequestError, send } from '@/lib/client-api';
 import { money } from '@/lib/format';
 import { Tin } from './tin';
@@ -21,12 +22,15 @@ export function CartView({ signedIn }: Readonly<{ signedIn: boolean }>) {
       const { id } = await send<{ id: string }>('/orders', {
         method: 'POST',
         key,
-        body: { items: items.map(({ productId, quantity }) => ({ productId, quantity })) },
+        body: { items: items.map(({ productId, quantity }) => ({ productId, quantity })), totalCents: totalOf(items) },
       });
       router.push(`/pedidos/${id}`);
       cart.clear();
     } catch (e) {
       if (e instanceof RequestError && e.status === 401) return router.push('/entrar?volta=/carrinho');
+      if (e instanceof RequestError && e.code === 'PRICE_CHANGED') {
+        await send<Product[]>('/products').then((products) => cart.updatePrices(products)).catch(() => undefined);
+      }
       setError(e instanceof Error ? e.message : 'Algo falhou. Tente de novo.');
       setSending(false);
     }
@@ -42,7 +46,7 @@ export function CartView({ signedIn }: Readonly<{ signedIn: boolean }>) {
       <ul className="lines">
         {items.map((item) => (
           <li key={item.productId}>
-            <Tin tone={item.tone} name={item.name} />
+            <Tin tone={item.tone} />
             <div className="grow">
               <strong>{item.name}</strong>
               <div className="soft">{money(item.priceCents * item.quantity)}</div>
@@ -57,7 +61,7 @@ export function CartView({ signedIn }: Readonly<{ signedIn: boolean }>) {
       </ul>
       {error && <p role="alert" className="notice">{error}</p>}
       <div className="row">
-        <span className="price">{money(items.reduce((sum, i) => sum + i.priceCents * i.quantity, 0))}</span>
+        <span className="price" data-testid="total">{money(totalOf(items))}</span>
         {signedIn
           ? <button onClick={buy} disabled={sending}>{sending ? 'Enviando…' : 'Comprar'}</button>
           : <Link className="button" href="/entrar?volta=/carrinho">Entrar para comprar</Link>}

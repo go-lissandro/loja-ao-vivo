@@ -16,7 +16,7 @@ export default async function ProductPage(props: Props) {
   const product = await load(props);
   return (
     <article className="product" style={{ '--tone': product.tone } as CSSProperties}>
-      <div className="side"><Tin tone={product.tone} name={product.name} /></div>
+      <div className="side"><Tin tone={product.tone} /></div>
       <div className="info">
         <h1>{product.name}</h1>
         <p>{product.description}</p>

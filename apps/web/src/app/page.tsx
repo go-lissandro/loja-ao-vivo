@@ -17,7 +17,7 @@ export default async function Home() {
             <a className="button" href="#chas">Ver os chás</a>
           </div>
           <div className="trio" aria-hidden="true">
-            {[products[1], products[0], products[5]].map((p, i) => p && <Tin key={p.id} tone={i === 1 ? '#e8590c' : p.tone} name={p.name} leaves={5 + i} />)}
+            {[products[1], products[0], products[5]].map((p, i) => p && <Tin key={p.id} tone={i === 1 ? '#e8590c' : p.tone} leaves={5 + i} />)}
           </div>
         </div>
       </section>
@@ -25,8 +25,8 @@ export default async function Home() {
         <ul className="grid">
           {products.map((p, i) => (
             <li key={p.id} style={{ '--tone': p.tone } as CSSProperties}>
-              <Link href={`/produto/${p.slug}`} aria-label={p.name}>
-                <div className="shelf"><Tin tone={p.tone} name={p.name} leaves={3 + i} /></div>
+              <Link href={`/produto/${p.slug}`}>
+                <div className="shelf"><Tin tone={p.tone} leaves={3 + i} /></div>
                 <strong>{p.name}</strong>
                 <span>{money(p.priceCents)}</span>
                 <Stock units={p.stock} />

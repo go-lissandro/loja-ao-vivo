@@ -5,7 +5,8 @@ import { LoginSchema, type Session } from '@loja/contracts';
 import type { Response } from 'express';
 import type { Redis } from 'ioredis';
 import { ENV, type Env } from '../platform/env';
-import { AppError, parse } from '../platform/errors';
+import { AppError } from '../platform/app-error';
+import { parse } from '../platform/errors';
 import { CACHE_REDIS } from '../platform/platform.module';
 import { PrismaService } from '../platform/prisma.service';
 import { AccessGuard, COOKIE, CurrentUser, Public } from './access';
@@ -13,7 +14,7 @@ import { Gate } from './gate';
 import { verifyPassword } from './password';
 
 const EIGHT_HOURS = 8 * 60 * 60;
-const MAX_PER_ACCOUNT = 10;
+const MAX_WRONG_PER_ACCOUNT = 10;
 const MAX_PER_ADDRESS = 60;
 /** Compared when the e-mail does not exist, so both answers take the same time. */
 const DECOY = `${'0'.repeat(32)}:${'0'.repeat(64)}`;
@@ -34,11 +35,16 @@ class SessionController {
   @HttpCode(200)
   async login(@Body() body: unknown, @Ip() ip: string, @Res({ passthrough: true }) res: Response): Promise<Session> {
     const { email, password } = parse(LoginSchema, body);
-    await this.limit(`address:${ip}`, MAX_PER_ADDRESS);
-    await this.limit(`account:${ip}:${email.toLowerCase()}`, MAX_PER_ACCOUNT);
+    // The address may be one of thousands, so the account has its own limit. The price: someone can
+    // make another person wait up to a minute to sign in. It is better than guessing the password.
+    const account = `login:account:${email.toLowerCase()}`;
+    await this.stopAbove(MAX_PER_ADDRESS, `login:address:${ip}`);
+    await this.stopAbove(MAX_WRONG_PER_ACCOUNT, account);
     const user = await this.prisma.user.findUnique({ where: { email: email.toLowerCase() } });
     const valid = await this.gate.run(() => verifyPassword(password, user?.passwordHash ?? DECOY));
     if (!user || !valid) throw new AppError('UNAUTHENTICATED', 'E-mail ou senha incorretos');
+
+    await this.redis.del(account).catch(() => undefined);
 
     const session: Session = { id: user.id, name: user.name, role: user.role };
     res.cookie(COOKIE, await this.jwt.signAsync(session), {
@@ -63,8 +69,7 @@ class SessionController {
     res.clearCookie(COOKIE, { path: '/' });
   }
 
-  private async limit(who: string, max: number): Promise<void> {
-    const key = `login:${who}`;
+  private async stopAbove(max: number, key: string): Promise<void> {
     const attempts = await this.redis
       .multi().set(key, 0, 'EX', 60, 'NX').incr(key).exec()
       .then((r) => Number(r?.[1]?.[1] ?? 0))

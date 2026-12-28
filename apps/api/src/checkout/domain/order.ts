@@ -1,4 +1,4 @@
-import { AppError } from '../../platform/errors';
+import { AppError } from '../../platform/app-error';
 
 export type PricedProduct = { id: string; name: string; priceCents: number };
 export type OrderLine = { productId: string; name: string; quantity: number; unitPriceCents: number };

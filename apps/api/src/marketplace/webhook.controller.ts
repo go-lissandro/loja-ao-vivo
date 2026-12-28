@@ -3,7 +3,8 @@ import { MarketplaceEventSchema } from '@loja/contracts';
 import type { Request } from 'express';
 import { Public } from '../auth/access';
 import { ENV, type Env } from '../platform/env';
-import { AppError, parse } from '../platform/errors';
+import { AppError } from '../platform/app-error';
+import { parse } from '../platform/errors';
 import { PrismaService } from '../platform/prisma.service';
 import { isSignatureValid } from './application/signature';
 

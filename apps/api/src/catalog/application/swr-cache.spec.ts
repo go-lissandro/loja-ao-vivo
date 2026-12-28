@@ -5,7 +5,8 @@ const options = { freshMs: 100, staleMs: 1_000, lockMs: 500, waitMs: 200 };
 
 class MemoryStore implements CacheStore {
   readonly data = new Map<string, string>();
-  readonly locks = new Set<string>();
+  readonly locks = new Map<string, string>();
+  private taken = 0;
   readonly versions = new Map<string, number>();
   version = (key: string) => Promise.resolve(this.versions.get(key) ?? 0);
   get = (key: string) => Promise.resolve(this.data.get(key) ?? null);
@@ -18,11 +19,15 @@ class MemoryStore implements CacheStore {
     this.data.delete(key);
     return Promise.resolve();
   };
-  unlock = (key: string) => Promise.resolve(void this.locks.delete(key));
+  unlock = (key: string, token: string) => {
+    if (this.locks.get(key) === token) this.locks.delete(key);
+    return Promise.resolve();
+  };
   lock = (key: string) => {
-    if (this.locks.has(key)) return Promise.resolve(false);
-    this.locks.add(key);
-    return Promise.resolve(true);
+    if (this.locks.has(key)) return Promise.resolve(null);
+    const token = `token ${++this.taken}`;
+    this.locks.set(key, token);
+    return Promise.resolve(token);
   };
 }
 const slow = (value: string) => vi.fn(() => new Promise<string>((r) => setTimeout(() => r(value), 40)));
@@ -75,6 +80,26 @@ describe('SwrCache', () => {
     await cache.invalidate('k'); // ...and the price changes before it finishes.
     await new Promise((r) => setTimeout(r, 80));
     expect(await cache.get('k', slow('50'))).toBe('50');
+  });
+
+  it('gives a value to who arrives when the entry vanished during a background refresh', async () => {
+    let now = 0;
+    const cache = new SwrCache(new MemoryStore(), options, () => now);
+    await cache.get('k', slow('old'));
+    now = 150;
+    await cache.get('k', slow('new')); // Starts the refresh.
+    await cache.invalidate('k');
+    expect(await cache.get('k', slow('fresh'))).toBe('fresh');
+  });
+
+  it('does not release a lock that already belongs to someone else', async () => {
+    const store = new MemoryStore();
+    const cache = new SwrCache(store, options);
+    await cache.get('k', () => {
+      store.locks.set('k', 'another process'); // Ours expired and another one took it.
+      return Promise.resolve('a');
+    });
+    expect(store.locks.get('k')).toBe('another process');
   });
 
   it('answers from the source when the cache is down', async () => {

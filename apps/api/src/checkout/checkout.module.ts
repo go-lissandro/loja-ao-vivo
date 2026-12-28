@@ -21,8 +21,8 @@ class CheckoutController {
     @CurrentUser() user: Session,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { items } = parse(PlaceOrderSchema, body);
-    const result = await this.placeOrder.execute({ items, userId: user.id, idempotencyKey: parse(KeySchema, key) });
+    const order = parse(PlaceOrderSchema, body);
+    const result = await this.placeOrder.execute({ ...order, userId: user.id, idempotencyKey: parse(KeySchema, key) });
     res.status(result.created ? 201 : 200);
     return { id: result.orderId };
   }

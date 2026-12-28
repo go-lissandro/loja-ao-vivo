@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { CheckoutStore } from '../../checkout/application/ports';
 import { hashItems } from '../../checkout/application/place-order.usecase';
 import type { OrderLine } from '../../checkout/domain/order';
-import { AppError } from '../../platform/errors';
+import { AppError } from '../../platform/app-error';
 
 export interface MarketplaceInbox {
   /** From here on the sweeper stops announcing this order again. */

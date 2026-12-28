@@ -22,7 +22,11 @@ FROM build AS tools
 WORKDIR /repo/apps/api
 USER node
 
-FROM node:22-slim AS api
+# Production does not install anything: without npm, its flaws do not come along.
+FROM node:22-slim AS runtime
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn*
+
+FROM runtime AS api
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /out/api ./
@@ -31,7 +35,7 @@ EXPOSE 4000
 HEALTHCHECK --interval=5s --timeout=3s --retries=12 CMD ["node", "-e", "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 CMD ["node", "dist/main.js"]
 
-FROM node:22-slim AS web
+FROM runtime AS web
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 WORKDIR /app
 COPY --from=build /repo/apps/web/.next/standalone ./

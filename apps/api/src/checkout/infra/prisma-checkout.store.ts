@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../platform/prisma.service';
-import { AppError } from '../../platform/errors';
+import { AppError } from '../../platform/app-error';
 import type { CheckoutStore, CheckoutTransaction, DomainEvent, NewOrder } from '../application/ports';
 
 class PrismaCheckoutTransaction implements CheckoutTransaction {

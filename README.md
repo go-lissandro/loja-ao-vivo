@@ -14,6 +14,7 @@ Ele não vende o que não tem, não perde pedido quando o ERP cai e não cobra d
 |---|---|---|
 | Todos leem o catálogo juntos | Cache no Redis que entrega o valor anterior enquanto **uma** pessoa atualiza | [`swr-cache.ts`](apps/api/src/catalog/application/swr-cache.ts) |
 | Dois compram a última unidade | Conferir e baixar o estoque num único `UPDATE` | [`prisma-checkout.store.ts`](apps/api/src/checkout/infra/prisma-checkout.store.ts) |
+| O preço muda com o produto no carrinho | A compra para e mostra o novo total | [`cart-view.tsx`](apps/web/src/components/cart-view.tsx) |
 | O cliente clica duas vezes | Chave única por compra, garantida pelo banco | [`place-order.usecase.ts`](apps/api/src/checkout/application/place-order.usecase.ts) |
 | O ERP cai | Pedido e aviso gravados juntos, fila com novas tentativas e painel para o que sobrar | [`outbox-relay.ts`](apps/api/src/integration/infra/outbox-relay.ts) |
 | O ERP grava, mas a resposta se perde | O envio pode ser repetido sem duplicar | [`integrate-order.usecase.ts`](apps/api/src/integration/application/integrate-order.usecase.ts) |
@@ -37,7 +38,7 @@ flowchart LR
   A -. status ao vivo .-> B
 ```
 
-É um monólito modular com dois processos: a API atende a loja, e o worker fala com o ERP. As regras de negócio (`domain` e `application`) não conhecem Nest, Prisma nem Redis, e o lint barra quem tentar.
+É um monólito modular com dois processos: a API atende a loja, e o worker fala com o ERP. As regras de compra, cache e integração (pastas `domain` e `application`) não conhecem Nest, Prisma nem Redis, e o lint barra quem tentar. Telas de consulta e o painel falam direto com o banco, porque ali não há regra para proteger.
 
 As decisões, com o que cada uma custa, estão em [`docs/adr`](docs/adr/README.md).
 
@@ -86,8 +87,8 @@ Uma máquina virtual de 2 núcleos rodando tudo junto: banco, Redis, API, worker
 
 | | Sem cache | Com cache |
 |---|--:|--:|
-| Respostas por segundo | 861 | 3.482 |
-| 99% respondem em até | 176 ms | 59 ms |
+| Respostas por segundo | 1.256 | 4.360 |
+| 99% respondem em até | 139 ms | 42 ms |
 
 | 500 compradores, 100 unidades, 2 cliques cada | |
 |---|--:|
@@ -95,10 +96,10 @@ Uma máquina virtual de 2 núcleos rodando tudo junto: banco, Redis, API, worker
 | Cliques repetidos reconhecidos | 100 |
 | Avisos de esgotado | 800 |
 | Erros 5xx | 0 |
-| 99% dos 1.000 cliques simultâneos respondidos em até | 4,4 s |
+| 99% dos 1.000 cliques simultâneos respondidos em até | 4,9 s |
 | Registros no ERP, com 20% de falha e 10% de respostas perdidas | 100 |
 
-Os 4,4 s são o limite atual: todas as compras do mesmo produto passam pela mesma linha do banco. O próximo passo está no [ADR 0002](docs/adr/0002-estoque.md).
+Os 4,9 s são o limite atual: todas as compras do mesmo produto passam pela mesma linha do banco. O próximo passo está no [ADR 0002](docs/adr/0002-estoque.md).
 
 ## Qualidade e segurança
 
@@ -116,14 +117,19 @@ Cada push passa por estas verificações:
 | Gitleaks | Segredos no histórico |
 | Dependabot | Atualizações semanais |
 
-O SonarQube na nuvem liga quando existir o segredo `SONAR_TOKEN`. Para usar na sua máquina: `docker compose --profile analise up -d sonarqube` e abra http://localhost:9000.
+O SonarQube na nuvem liga quando existir o segredo `SONAR_TOKEN`. Para usar na sua máquina:
+
+```bash
+docker compose --profile analise up -d sonarqube   # abra http://localhost:9000 e gere um token
+pnpm test:cov && SONAR_TOKEN=seu-token pnpm analise
+```
 
 ## O que falta para ser uma loja de verdade
 
 - Pagamento. A reserva de estoque passaria a ter prazo.
 - CDN na frente da vitrine, para a maior parte da live nem chegar ao servidor.
 - Rastreamento distribuído e alertas. Hoje há log estruturado com o id de cada requisição.
-- Um proxy na frente que defina o `X-Forwarded-For`. O limite de login por endereço depende dele.
+- Um proxy na frente que sobrescreva o `X-Forwarded-For`, com `TRUST_PROXY=true` na loja. Sem ele, o limite de login por endereço vale para todos os visitantes juntos.
 
 ## Como foi feito
 

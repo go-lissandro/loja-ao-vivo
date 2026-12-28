@@ -1,6 +1,8 @@
 import { apiUrl } from '@/lib/server-api';
 
-const FORWARD = ['cookie', 'content-type', 'idempotency-key', 'x-signature', 'x-request-id', 'x-forwarded-for', 'last-event-id'];
+const FORWARD = ['cookie', 'content-type', 'idempotency-key', 'x-signature', 'x-request-id', 'last-event-id'];
+// Anyone can write this header. It is worth something only when our own proxy overwrites it.
+if (process.env.TRUST_PROXY === 'true') FORWARD.push('x-forwarded-for');
 
 /**
  * Same origin for the browser: the session cookie never leaves the store's domain and there is

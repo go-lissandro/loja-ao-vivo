@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { type Session, SessionSchema } from '@loja/contracts';
 import type { Request } from 'express';
-import { AppError } from '../platform/errors';
+import { AppError } from '../platform/app-error';
 
 export const COOKIE = 'loja_session';
 type AuthedRequest = Request & { session?: Session };

@@ -18,6 +18,8 @@ export const PlaceOrderSchema = z.object({
     .min(1)
     .max(20)
     .refine((items) => new Set(items.map((i) => i.productId)).size === items.length, 'Produto repetido no pedido'),
+  /** The total the customer saw. It is never charged: it only stops a purchase whose price changed. */
+  totalCents: z.number().int().nonnegative(),
 });
 export type PlaceOrderInput = z.infer<typeof PlaceOrderSchema>;
 

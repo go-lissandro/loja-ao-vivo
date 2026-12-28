@@ -4,5 +4,10 @@ const when = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: '
 export const money = (cents: number) => brl.format(cents / 100);
 export const dateTime = (iso: string) => when.format(new Date(iso));
 export const shortId = (id: string) => id.slice(0, 8).toUpperCase();
-/** Only paths of this store: "//other-site" and "/\other-site" would take the person elsewhere. */
-export const safeBack = (path: string | undefined) => (path && /^\/(?![/\\])/.test(path) ? path : '/');
+const HERE = 'https://store.invalid';
+/** Only paths of this store. The URL parser decides, because it is the one the browser will obey. */
+export function safeBack(path: string | undefined): string {
+  if (!path?.startsWith('/') || !URL.canParse(path, HERE)) return '/';
+  const url = new URL(path, HERE);
+  return url.origin === HERE ? `${url.pathname}${url.search}` : '/';
+}

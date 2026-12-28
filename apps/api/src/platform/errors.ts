@@ -2,10 +2,7 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger 
 import type { ApiError } from '@loja/contracts';
 import type { Response } from 'express';
 import { z, ZodError, type ZodType } from 'zod';
-
-export type ErrorCode =
-  | 'INVALID_INPUT' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'OUT_OF_STOCK'
-  | 'IDEMPOTENCY_KEY_REUSED' | 'INVALID_SIGNATURE' | 'TOO_MANY_ATTEMPTS' | 'CONFLICT' | 'BUSY';
+import { AppError, type ErrorCode } from './app-error';
 
 const STATUS: Record<ErrorCode, number> = {
   INVALID_INPUT: 400,
@@ -15,20 +12,11 @@ const STATUS: Record<ErrorCode, number> = {
   NOT_FOUND: 404,
   OUT_OF_STOCK: 409,
   CONFLICT: 409,
+  PRICE_CHANGED: 409,
   IDEMPOTENCY_KEY_REUSED: 422,
   TOO_MANY_ATTEMPTS: 429,
   BUSY: 503,
 };
-
-/** Business error. Knows nothing about HTTP: the filter below translates it. */
-export class AppError extends Error {
-  constructor(
-    readonly code: ErrorCode,
-    message: string,
-  ) {
-    super(message);
-  }
-}
 
 export function parse<T>(schema: ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);

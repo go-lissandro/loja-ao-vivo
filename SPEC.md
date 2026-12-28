@@ -32,17 +32,18 @@ Numa live, milhares de pessoas abrem a mesma página e compram o mesmo produto n
 | R7 (P5) | O envio ao ERP pode ser repetido sem duplicar | Resposta perdida seguida de nova tentativa deixa 1 registro no ERP |
 | R8 (P6) | Webhook assinado, com resposta rápida e processamento na fila | O mesmo evento 5 vezes gera 1 pedido; assinatura inválida é recusada |
 | R9 (P7) | O status do pedido chega sozinho na tela | A página muda sem recarregar |
+| R10 (P8) | Cliente só vê o próprio pedido; rota nova nasce fechada | Pedido de outra pessoa responde 404 |
 | R11 (P2) | Produto esgotado responde sem abrir transação de escrita | Um pedido sem estoque não grava nada, e o clique repetido de quem comprou a última unidade recebe o mesmo pedido |
 | R12 (P4) | Nenhum pedido fica preso | Pedido "recebido" há mais de 5 minutos volta sozinho para a fila, mesmo que o Redis tenha perdido tudo |
 | R13 (P6) | Nenhum aviso do marketplace se perde | Aviso que falhou em todas as tentativas é refeito até virar pedido |
 | R14 | Desligar não pendura | Com uma página ao vivo aberta, a API termina em até 5 s |
-| R15 (P8) | Enxurrada de logins não derruba a loja | O limite vale por endereço, e só 4 senhas são conferidas ao mesmo tempo |
+| R15 (P8) | Enxurrada de logins não derruba a loja | Há limite por endereço e por conta, trocar de endereço não ajuda, e só 4 senhas são conferidas ao mesmo tempo |
 | R16 (P1) | Preço antigo não volta | Uma atualização lenta, que leu antes da mudança de preço, não sobrescreve o cache |
 | R17 (P7) | A tela se corrige mesmo se o aviso ao vivo se perder | O status certo chega em até 15 s sem recarregar |
 | R18 | Painel abre com o Redis fora | Mostra os pedidos e diz que a fila está indisponível |
-| R10 (P8) | Cliente só vê o próprio pedido; rota nova nasce fechada | Pedido de outra pessoa responde 404 |
+| R19 | O cliente nunca paga um total que não viu | Se o preço mudou, a compra para, a tela mostra o novo total e ele decide |
 
-R11 a R18 nasceram depois: R11 da medição do pico, os outros de uma revisão que atacou a primeira versão.
+R11 a R19 nasceram depois: R11 da medição do pico, os outros de duas revisões que atacaram o projeto.
 
 ## 3. Fora do escopo
 
@@ -81,6 +82,10 @@ As fases 1 a 4 (API) tiveram os testes escritos junto com o código. A partir da
 | C4 Pedido de outra pessoa | A página mostra "não encontrado" |
 | C5 Pedido parado | A equipe vê o pedido no painel e manda tentar de novo |
 | C6 Celular | A vitrine não rola para o lado numa tela de 360 px |
+| C7 Preço mudou | A loja avisa, mostra o novo total e só vende depois de um novo clique |
+| C8 Conexão caiu | Se a API reiniciar, a página do pedido volta a acompanhar sozinha |
+| C9 Voltar do login | O endereço de volta nunca leva para outro site |
+| C10 Leitor de tela | O link do produto diz também o preço e se esgotou |
 
 ### Medição do pico (fase 6)
 

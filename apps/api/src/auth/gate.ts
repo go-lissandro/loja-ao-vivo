@@ -1,4 +1,4 @@
-import { AppError } from '../platform/errors';
+import { AppError } from '../platform/app-error';
 
 /**
  * Checking a password is slow on purpose, which makes it a cheap way to take the store down.

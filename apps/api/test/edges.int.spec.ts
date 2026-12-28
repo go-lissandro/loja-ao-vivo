@@ -19,12 +19,12 @@ describe('what the client sees when something goes wrong', () => {
   });
 
   it.each([
-    ['no items', { items: [] }],
-    ['zero units', { items: [{ productId: UUID, quantity: 0 }] }],
-    ['half unit', { items: [{ productId: UUID, quantity: 1.5 }] }],
-    ['too many units', { items: [{ productId: UUID, quantity: 11 }] }],
-    ['same product twice', { items: [{ productId: UUID, quantity: 1 }, { productId: UUID, quantity: 1 }] }],
-    ['a strange product id', { items: [{ productId: 'x', quantity: 1 }] }],
+    ['no items', { items: [], totalCents: 1 }],
+    ['zero units', { items: [{ productId: UUID, quantity: 0 }], totalCents: 1 }],
+    ['half unit', { items: [{ productId: UUID, quantity: 1.5 }], totalCents: 1 }],
+    ['too many units', { items: [{ productId: UUID, quantity: 11 }], totalCents: 1 }],
+    ['same product twice', { items: [{ productId: UUID, quantity: 1 }, { productId: UUID, quantity: 1 }], totalCents: 1 }],
+    ['a strange product id', { items: [{ productId: 'x', quantity: 1 }], totalCents: 1 }],
     ['no body', undefined],
   ])('refuses an order with %s', async (_, body) => {
     const cookie = await h.login('ana@loja.test');

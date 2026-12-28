@@ -44,8 +44,7 @@ describe('R3 stock', () => {
   it('gives everything back when one of the products is missing', async () => {
     const [a, b] = [await h.product('camomila-do-campo'), await h.product('menta-e-boldo')];
     const ana = await h.login('ana@loja.test');
-    await h.http.post('/orders').set('Cookie', ana).set('Idempotency-Key', randomUUID())
-      .send({ items: [{ productId: a.id, quantity: 2 }, { productId: b.id, quantity: 9 }] }).expect(409);
+    await h.buyCart(ana, [{ productId: a.id, quantity: 2 }, { productId: b.id, quantity: 9 }]).expect(409);
     expect((await h.product('camomila-do-campo')).stock).toBe(a.stock);
     expect((await h.product('menta-e-boldo')).stock).toBe(b.stock);
     expect(await h.prisma.order.count()).toBe(0);
@@ -55,8 +54,7 @@ describe('R3 stock', () => {
   it('does not deadlock when carts have the same products in opposite order', async () => {
     const [a, b] = [await h.product('camomila-do-campo'), await h.product('hibisco-da-serra')];
     const ana = await h.login('ana@loja.test');
-    const cart = (ids: string[]) => h.http.post('/orders').set('Cookie', ana).set('Idempotency-Key', randomUUID())
-      .send({ items: ids.map((productId) => ({ productId, quantity: 1 })) });
+    const cart = (ids: string[]) => h.buyCart(ana, ids.map((productId) => ({ productId, quantity: 1 })));
     const results = await Promise.all(Array.from({ length: 30 }, (_, i) => cart(i % 2 ? [a.id, b.id] : [b.id, a.id])));
     expect(results.every((r) => r.status === 201)).toBe(true);
   });
@@ -97,7 +95,7 @@ describe('R4 repeated click', () => {
   it('requires the key', async () => {
     const { id } = await h.product();
     await h.http.post('/orders').set('Cookie', await h.login('ana@loja.test'))
-      .send({ items: [{ productId: id, quantity: 1 }] }).expect(400);
+      .send({ items: [{ productId: id, quantity: 1 }], totalCents: 3890 }).expect(400);
   });
 });
 

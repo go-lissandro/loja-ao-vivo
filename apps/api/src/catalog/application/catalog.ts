@@ -1,5 +1,5 @@
 import type { Product, UpdateProductInput } from '@loja/contracts';
-import { AppError } from '../../platform/errors';
+import { AppError } from '../../platform/app-error';
 import type { SwrCache } from './swr-cache';
 
 export interface ProductRepository {

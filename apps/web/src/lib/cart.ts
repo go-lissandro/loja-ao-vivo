@@ -46,6 +46,7 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+export const totalOf = (items: CartItem[]) => items.reduce((sum, i) => sum + i.priceCents * i.quantity, 0);
 export const useCart = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 
 export const cart = {
@@ -60,6 +61,11 @@ export const cart = {
     const bounded = Math.min(MAX_PER_ITEM, quantity);
     const items = read().items.map((i) => (i.productId === productId ? { ...i, quantity: bounded } : i));
     write(items.filter((i) => i.quantity > 0));
+  },
+  /** Another price is another purchase: `write` also changes the key. */
+  updatePrices(products: Product[]) {
+    const prices = new Map(products.map((p) => [p.id, p.priceCents]));
+    write(read().items.map((i) => ({ ...i, priceCents: prices.get(i.productId) ?? i.priceCents })));
   },
   clear: () => write([]),
 };

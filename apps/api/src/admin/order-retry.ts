@@ -1,8 +1,8 @@
 import type { PrismaService } from '../platform/prisma.service';
-import { AppError } from '../platform/errors';
+import { AppError } from '../platform/app-error';
 
 /** Sends a stopped order back to the queue. One without stock only leaves if there is stock now. */
-export class RetryOrderUseCase {
+export class OrderRetry {
   constructor(private readonly prisma: PrismaService) {}
 
   execute(id: string): Promise<void> {

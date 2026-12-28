@@ -77,6 +77,23 @@ describe('R15 login flood', () => {
   });
 });
 
+describe('R15 password guessing', () => {
+  it('stops at the account even when the address changes every time', async () => {
+    const attempt = (i: number, password: string) =>
+      h.http.post('/session').set('x-forwarded-for', `203.0.113.${i}`).send({ email: 'ana@loja.test', password });
+    for (let i = 0; i < 10; i++) await attempt(i, 'wrong').expect(401);
+    await attempt(99, 'wrong').expect(429);
+  });
+
+  it('forgives the wrong attempts after the right password', async () => {
+    const attempt = (password: string) => h.http.post('/session').send({ email: 'ana@loja.test', password });
+    for (let round = 0; round < 2; round++) {
+      for (let i = 0; i < 8; i++) await attempt('wrong').expect(401);
+      await attempt('demo1234').expect(200);
+    }
+  });
+});
+
 describe('R17 lost live notice', () => {
   it('still reaches the page', async () => {
     const id = await placeOrder();
