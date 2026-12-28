@@ -16,8 +16,7 @@ COPY . .
 RUN pnpm build:contracts && pnpm build
 # `deploy` leaves only what production needs, without the development packages.
 RUN pnpm --filter api deploy --prod --legacy /out/api \
- && cp -r apps/api/dist /out/api/dist \
- && cd /out/api && node /repo/apps/api/node_modules/prisma/build/index.js generate --schema /repo/apps/api/prisma/schema.prisma
+ && cd /out/api && node /repo/apps/api/node_modules/prisma/build/index.js generate --schema prisma/schema.prisma
 
 FROM build AS tools
 WORKDIR /repo/apps/api

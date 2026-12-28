@@ -55,12 +55,12 @@ export function Dashboard({ initial }: Readonly<{ initial: Overview }>) {
   }
 
   const { orders, queue, outboxPending } = overview;
-  const numbers: [string, number, boolean?][] = [
+  const numbers: [string, number | string, boolean?][] = [
     ['Confirmados', orders.INTEGRATED],
     ['Recebidos, a caminho do ERP', orders.RECEIVED],
     ['Parados', orders.NEEDS_ATTENTION, orders.NEEDS_ATTENTION > 0],
-    ['Na fila', outboxPending + queue.waiting + queue.active],
-    ['Esperando nova tentativa', queue.delayed],
+    ['Na fila', queue ? outboxPending + queue.waiting + queue.active : 'Sem resposta', !queue],
+    ['Esperando nova tentativa', queue?.delayed ?? 'Sem resposta', !queue],
   ];
   return (
     <>

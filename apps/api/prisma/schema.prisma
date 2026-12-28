@@ -59,10 +59,13 @@ model Order {
   erpReference    String?
   attentionReason String?
   createdAt       DateTime    @default(now())
+  /// Last time it was sent to the queue. The sweeper looks here for orders that got stuck.
+  announcedAt     DateTime    @default(now())
   items           OrderItem[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  @@index([status, announcedAt])
 }
 
 model OrderItem {
@@ -90,9 +93,16 @@ model OutboxEvent {
 }
 
 model WebhookEvent {
-  eventId    String   @id
-  payload    Json
-  receivedAt DateTime @default(now())
+  eventId     String    @id
+  orderId     String
+  state       String
+  receivedAt  DateTime  @default(now())
+  announcedAt DateTime  @default(now())
+  /// Null while it did not become an order yet.
+  processedAt DateTime?
+
+  @@index([processedAt, announcedAt])
+  @@index([orderId])
 }
 
 /// Stands in for the ERP's own database. The store never reads this table.

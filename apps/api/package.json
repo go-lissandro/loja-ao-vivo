@@ -2,6 +2,10 @@
   "name": "api",
   "version": "0.1.0",
   "private": true,
+  "files": [
+    "dist",
+    "prisma"
+  ],
   "scripts": {
     "build": "prisma generate && nest build",
     "dev": "prisma generate && nest build && concurrently -k -n api,worker \"nest start --watch\" \"node --watch dist/worker.js\"",

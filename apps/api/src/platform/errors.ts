@@ -1,11 +1,11 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import type { ApiError } from '@loja/contracts';
 import type { Response } from 'express';
-import { ZodError, type ZodType } from 'zod';
+import { z, ZodError, type ZodType } from 'zod';
 
 export type ErrorCode =
   | 'INVALID_INPUT' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'OUT_OF_STOCK'
-  | 'IDEMPOTENCY_KEY_REUSED' | 'INVALID_SIGNATURE' | 'TOO_MANY_ATTEMPTS' | 'CONFLICT';
+  | 'IDEMPOTENCY_KEY_REUSED' | 'INVALID_SIGNATURE' | 'TOO_MANY_ATTEMPTS' | 'CONFLICT' | 'BUSY';
 
 const STATUS: Record<ErrorCode, number> = {
   INVALID_INPUT: 400,
@@ -17,6 +17,7 @@ const STATUS: Record<ErrorCode, number> = {
   CONFLICT: 409,
   IDEMPOTENCY_KEY_REUSED: 422,
   TOO_MANY_ATTEMPTS: 429,
+  BUSY: 503,
 };
 
 /** Business error. Knows nothing about HTTP: the filter below translates it. */
@@ -33,6 +34,12 @@ export function parse<T>(schema: ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) throw new AppError('INVALID_INPUT', result.error.issues[0]?.message ?? 'Dados inválidos');
   return result.data;
+}
+
+/** What cannot be an id does not exist. Never let it reach the database. */
+export function uuidOr404(id: string): string {
+  if (!z.uuid().safeParse(id).success) throw new AppError('NOT_FOUND', 'Não encontrado');
+  return id;
 }
 
 @Catch()

@@ -26,12 +26,13 @@ export class WebhookController {
       throw new AppError('INVALID_SIGNATURE', 'Assinatura inválida');
     }
     const event = parse(MarketplaceEventSchema, req.body);
+    const isOurs = event.state === READY;
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.webhookEvent.createMany({
-        data: [{ eventId: event.eventId, payload: event }],
+        data: [{ ...event, processedAt: isOurs ? null : new Date() }],
         skipDuplicates: true,
       });
-      if (count === 0 || event.state !== READY) return;
+      if (count === 0 || !isOurs) return;
       await tx.outboxEvent.create({ data: { type: 'marketplace.order-ready', payload: { orderId: event.orderId } } });
     });
     return { received: true };

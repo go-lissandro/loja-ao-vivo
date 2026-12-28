@@ -10,7 +10,7 @@ export interface ProductRepository {
 const KEY = 'catalog:v1';
 
 /**
- * The whole storefront is one cached list. The stock shown here may be a few seconds old:
+ * The whole storefront is one cached list. The stock shown here may be up to 13 seconds old:
  * that is fine, because the checkout is the one that decides if there is stock.
  */
 export class Catalog {

@@ -4,6 +4,11 @@ import { hashItems } from '../../checkout/application/place-order.usecase';
 import type { OrderLine } from '../../checkout/domain/order';
 import { AppError } from '../../platform/errors';
 
+export interface MarketplaceInbox {
+  /** From here on the sweeper stops announcing this order again. */
+  markProcessed(orderId: string): Promise<void>;
+}
+
 export interface MarketplaceGateway {
   getOrder(orderId: string): Promise<{ id: string; totalCents: number; lines: OrderLine[] }>;
   /** Tells the marketplace that we took the order. Repeatable. */
@@ -18,6 +23,7 @@ export class ImportMarketplaceOrderUseCase {
   constructor(
     private readonly marketplace: MarketplaceGateway,
     private readonly store: CheckoutStore,
+    private readonly inbox: MarketplaceInbox,
   ) {}
 
   async execute(externalId: string): Promise<void> {
@@ -29,6 +35,7 @@ export class ImportMarketplaceOrderUseCase {
       await this.save(order, false);
     }
     await this.marketplace.startHandling(externalId);
+    await this.inbox.markProcessed(externalId);
   }
 
   private save(order: Awaited<ReturnType<MarketplaceGateway['getOrder']>>, hasStock: boolean): Promise<void> {

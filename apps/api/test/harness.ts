@@ -16,6 +16,7 @@ Object.assign(process.env, {
   JWT_SECRET: 'test-secret-with-more-than-32-characters',
   WEBHOOK_SECRET: 'test-webhook-with-more-than-32-chars',
   LOG_LEVEL: 'silent',
+  LIVE_HEARTBEAT_MS: '300',
   ERP_FAILURE_RATE: '0',
   ERP_LOST_REPLY_RATE: '0',
   ERP_LATENCY_MS: '0',

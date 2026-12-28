@@ -1,13 +1,14 @@
 import { Body, Controller, Get, HttpCode, Inject, Module, type OnApplicationShutdown, Param, Patch, Post, Query } from '@nestjs/common';
 import { OrderStatusSchema, type Order, type Overview, UpdateProductSchema } from '@loja/contracts';
 import { Queue } from 'bullmq';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { AdminOnly } from '../auth/access';
 import { CatalogModule } from '../catalog/catalog.module';
 import { Catalog } from '../catalog/application/catalog';
 import { QUEUE_NAME } from '../integration/infra/integration-queue';
 import { orderInclude, toOrder } from '../orders/orders.module';
 import { ENV, type Env } from '../platform/env';
-import { parse } from '../platform/errors';
+import { parse, uuidOr404 } from '../platform/errors';
 import { PrismaService } from '../platform/prisma.service';
 import { RetryOrderUseCase } from './retry-order.usecase';
 
@@ -23,18 +24,26 @@ class AdminController {
 
   @Get('overview')
   async overview(): Promise<Overview> {
-    const [byStatus, outboxPending, jobs] = await Promise.all([
+    const [byStatus, outboxPending, queue] = await Promise.all([
       this.prisma.order.groupBy({ by: ['status'], _count: true }),
       this.prisma.outboxEvent.count({ where: { publishedAt: null } }),
-      this.queue.getJobCounts('waiting', 'active', 'delayed', 'failed'),
+      this.queueCounts(),
     ]);
     const orders: Overview['orders'] = { RECEIVED: 0, INTEGRATED: 0, NEEDS_ATTENTION: 0 };
     for (const row of byStatus) orders[row.status] = row._count;
     return {
       orders,
-      queue: { waiting: jobs.waiting ?? 0, active: jobs.active ?? 0, delayed: jobs.delayed ?? 0, failed: jobs.failed ?? 0 },
+      queue,
       outboxPending,
     };
+  }
+
+  /** The panel is most needed when something is out: without Redis it still opens. */
+  private queueCounts(): Promise<Overview['queue']> {
+    const counts = this.queue
+      .getJobCounts('waiting', 'active', 'delayed', 'failed')
+      .then(({ waiting = 0, active = 0, delayed = 0, failed = 0 }) => ({ waiting, active, delayed, failed }));
+    return Promise.race([counts, sleep(1_000, null, { ref: false })]).catch(() => null);
   }
 
   @Get('orders')
@@ -51,13 +60,13 @@ class AdminController {
   @Post('orders/:id/retry')
   @HttpCode(202)
   async retry(@Param('id') id: string) {
-    await this.retryOrder.execute(id);
+    await this.retryOrder.execute(uuidOr404(id));
     return { queued: true };
   }
 
   @Patch('products/:id')
   update(@Param('id') id: string, @Body() body: unknown) {
-    return this.catalog.update(id, parse(UpdateProductSchema, body));
+    return this.catalog.update(uuidOr404(id), parse(UpdateProductSchema, body));
   }
 }
 
@@ -73,6 +82,6 @@ export class AdminModule implements OnApplicationShutdown {
   constructor(@Inject(Queue) private readonly queue: Queue) {}
 
   async onApplicationShutdown(): Promise<void> {
-    await this.queue.close();
+    await this.queue.disconnect(); // close() would wait forever with Redis out.
   }
 }

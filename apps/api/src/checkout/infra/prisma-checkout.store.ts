@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../platform/prisma.service';
+import { AppError } from '../../platform/errors';
 import type { CheckoutStore, CheckoutTransaction, DomainEvent, NewOrder } from '../application/ports';
 
 class PrismaCheckoutTransaction implements CheckoutTransaction {
@@ -41,6 +42,8 @@ class PrismaCheckoutTransaction implements CheckoutTransaction {
   }
 }
 
+const isPoolExhausted = (error: unknown) => error instanceof Error && 'code' in error && error.code === 'P2028';
+
 export class PrismaCheckoutStore implements CheckoutStore {
   constructor(private readonly prisma: PrismaService) {}
 
@@ -52,10 +55,13 @@ export class PrismaCheckoutStore implements CheckoutStore {
   }
 
   transaction<T>(work: (tx: CheckoutTransaction) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction((tx) => work(new PrismaCheckoutTransaction(tx)), {
-      maxWait: 10_000,
-      timeout: 10_000,
-    });
+    return this.prisma
+      .$transaction((tx) => work(new PrismaCheckoutTransaction(tx)), { maxWait: 10_000, timeout: 10_000 })
+      .catch((error: unknown) => {
+        // Nothing was saved, and the same key makes trying again safe.
+        if (isPoolExhausted(error)) throw new AppError('BUSY', 'Muita gente comprando agora. Tente de novo: seu pedido não será duplicado.');
+        throw error;
+      });
   }
 
   findByDedupeKey(dedupeKey: string) {

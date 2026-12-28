@@ -36,7 +36,7 @@ class ProductsController {
           new PrismaProductRepository(prisma),
           env.CATALOG_CACHE === 'off'
             ? null
-            : new SwrCache(new RedisCacheStore(redis), { freshMs: 3_000, staleMs: 600_000, lockMs: 5_000, waitMs: 1_000 }),
+            : new SwrCache(new RedisCacheStore(redis), { freshMs: 3_000, staleMs: 10_000, lockMs: 5_000, waitMs: 1_000 }),
         ),
     },
   ],

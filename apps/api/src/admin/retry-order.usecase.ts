@@ -12,7 +12,7 @@ export class RetryOrderUseCase {
       // The status in the WHERE makes two clicks on "retry" count as one.
       const { count } = await tx.order.updateMany({
         where: { id, status: 'NEEDS_ATTENTION' },
-        data: { status: 'RECEIVED', attentionReason: null },
+        data: { status: 'RECEIVED', attentionReason: null, announcedAt: new Date() },
       });
       if (count === 0) throw new AppError('CONFLICT', 'Este pedido não está parado');
       if (order.attentionReason === 'OUT_OF_STOCK') {

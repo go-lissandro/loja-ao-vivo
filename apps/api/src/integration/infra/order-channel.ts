@@ -9,7 +9,7 @@ export class RedisOrderNotifier implements OrderNotifier {
   constructor(private readonly redis: Redis) {}
 
   async orderChanged(orderId: string): Promise<void> {
-    // The order is already saved. If the notice is lost, the page still finds out when it reconnects.
+    // The order is already saved. If the notice is lost, the page finds out at its next heartbeat.
     await this.redis.publish(CHANNEL, orderId).catch(() => undefined);
   }
 }

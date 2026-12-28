@@ -47,6 +47,7 @@ CREATE TABLE "Order" (
     "erpReference" TEXT,
     "attentionReason" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "announcedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Order_pkey" PRIMARY KEY ("id")
 );
@@ -77,8 +78,11 @@ CREATE TABLE "OutboxEvent" (
 -- CreateTable
 CREATE TABLE "WebhookEvent" (
     "eventId" TEXT NOT NULL,
-    "payload" JSONB NOT NULL,
+    "orderId" TEXT NOT NULL,
+    "state" TEXT NOT NULL,
     "receivedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "announcedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "processedAt" TIMESTAMP(3),
 
     CONSTRAINT "WebhookEvent_pkey" PRIMARY KEY ("eventId")
 );
@@ -109,10 +113,19 @@ CREATE INDEX "Order_userId_createdAt_idx" ON "Order"("userId", "createdAt");
 CREATE INDEX "Order_status_createdAt_idx" ON "Order"("status", "createdAt");
 
 -- CreateIndex
+CREATE INDEX "Order_status_announcedAt_idx" ON "Order"("status", "announcedAt");
+
+-- CreateIndex
 CREATE INDEX "OrderItem_orderId_idx" ON "OrderItem"("orderId");
 
 -- CreateIndex
 CREATE INDEX "OutboxEvent_publishedAt_createdAt_idx" ON "OutboxEvent"("publishedAt", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "WebhookEvent_processedAt_announcedAt_idx" ON "WebhookEvent"("processedAt", "announcedAt");
+
+-- CreateIndex
+CREATE INDEX "WebhookEvent_orderId_idx" ON "WebhookEvent"("orderId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "ErpSalesOrder_externalId_key" ON "ErpSalesOrder"("externalId");

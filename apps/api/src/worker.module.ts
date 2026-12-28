@@ -7,8 +7,10 @@ import { type IntegrationJob, QUEUE_NAME } from './integration/infra/integration
 import { RedisOrderNotifier } from './integration/infra/order-channel';
 import { OutboxRelay } from './integration/infra/outbox-relay';
 import { PrismaIntegrationOrders } from './integration/infra/prisma-integration-orders';
+import { Sweeper } from './integration/infra/sweeper';
 import { SimulatedErpGateway } from './integration/infra/simulated-erp.gateway';
 import { ImportMarketplaceOrderUseCase } from './marketplace/application/import-order.usecase';
+import { PrismaMarketplaceInbox } from './marketplace/infra/prisma-marketplace.inbox';
 import { SimulatedMarketplaceGateway } from './marketplace/infra/simulated-marketplace.gateway';
 import { ENV, type Env } from './platform/env';
 import { Logging } from './platform/logging';
@@ -17,6 +19,9 @@ import { PrismaService } from './platform/prisma.service';
 import type { Redis } from 'ioredis';
 
 const RELAY_INTERVAL_MS = 300;
+const SWEEP_INTERVAL_MS = 60_000;
+/** Well above the time of all the attempts together, so it never disputes with the queue. */
+const STUCK_AFTER_MS = 5 * 60_000;
 
 @Injectable()
 export class IntegrationWorker implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -24,6 +29,7 @@ export class IntegrationWorker implements OnApplicationBootstrap, OnApplicationS
   private readonly queue: Queue;
   private worker?: Worker<IntegrationJob>;
   private timer?: NodeJS.Timeout;
+  private sweepTimer?: NodeJS.Timeout;
   private relaying: Promise<void> = Promise.resolve();
   private stopping = false;
 
@@ -45,11 +51,19 @@ export class IntegrationWorker implements OnApplicationBootstrap, OnApplicationS
     this.worker.on('error', (error) => this.logger.error(error.message));
     this.worker.on('failed', (job, error) => void this.onFailed(job, error));
     this.scheduleRelay(new OutboxRelay(this.prisma, this.queue));
+    const sweeper = new Sweeper(this.prisma);
+    this.sweepTimer = setInterval(() => {
+      sweeper.sweep(STUCK_AFTER_MS).then(
+        (count) => count > 0 && this.logger.warn(`${count} pedidos presos voltaram para a fila`),
+        (error: unknown) => this.logger.error(error),
+      );
+    }, SWEEP_INTERVAL_MS);
   }
 
   async onApplicationShutdown(): Promise<void> {
     this.stopping = true;
     clearTimeout(this.timer);
+    clearInterval(this.sweepTimer);
     await this.relaying;
     await this.worker?.close(); // Lets the running jobs finish.
     await this.queue.close();
@@ -67,7 +81,8 @@ export class IntegrationWorker implements OnApplicationBootstrap, OnApplicationS
 
   private async onFailed(job: Job<IntegrationJob> | undefined, error: Error): Promise<void> {
     if (!job) return;
-    const last = job.attemptsMade >= (job.opts.attempts ?? 1);
+    // BullMQ also gives up on a job whose worker died twice, before using all the attempts.
+    const last = job.finishedOn !== undefined || job.attemptsMade >= (job.opts.attempts ?? 1);
     this.logger[last ? 'error' : 'warn']({ jobId: job.id, job: job.name, ...job.data, attempt: job.attemptsMade, last, error: error.message });
     if (last && job.name === 'order.placed') {
       await this.integrate.giveUp(job.data.orderId).catch((e: unknown) => this.logger.error(e));
@@ -108,7 +123,11 @@ export class IntegrationWorker implements OnApplicationBootstrap, OnApplicationS
       provide: ImportMarketplaceOrderUseCase,
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) =>
-        new ImportMarketplaceOrderUseCase(new SimulatedMarketplaceGateway(prisma), new PrismaCheckoutStore(prisma)),
+        new ImportMarketplaceOrderUseCase(
+          new SimulatedMarketplaceGateway(prisma),
+          new PrismaCheckoutStore(prisma),
+          new PrismaMarketplaceInbox(prisma),
+        ),
     },
   ],
 })

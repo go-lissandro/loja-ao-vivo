@@ -13,6 +13,7 @@ const EnvSchema = z.object({
   ERP_FAILURE_RATE: z.coerce.number().min(0).max(1).default(0),
   ERP_LOST_REPLY_RATE: z.coerce.number().min(0).max(1).default(0),
   ERP_LATENCY_MS: z.coerce.number().int().min(0).default(0),
+  LIVE_HEARTBEAT_MS: z.coerce.number().int().positive().default(15_000),
   CATALOG_CACHE: z.enum(['on', 'off']).default('on'),
 });
 export type Env = z.infer<typeof EnvSchema>;

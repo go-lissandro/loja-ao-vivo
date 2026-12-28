@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Harness, startApp } from './harness';
 
+const UUID = '00000000-0000-4000-8000-000000000000';
 let h: Harness;
 beforeAll(async () => {
   h = await startApp();
@@ -19,10 +20,11 @@ describe('what the client sees when something goes wrong', () => {
 
   it.each([
     ['no items', { items: [] }],
-    ['zero units', { items: [{ productId: 'x', quantity: 0 }] }],
-    ['half unit', { items: [{ productId: 'x', quantity: 1.5 }] }],
-    ['too many units', { items: [{ productId: 'x', quantity: 11 }] }],
-    ['same product twice', { items: [{ productId: 'x', quantity: 1 }, { productId: 'x', quantity: 1 }] }],
+    ['zero units', { items: [{ productId: UUID, quantity: 0 }] }],
+    ['half unit', { items: [{ productId: UUID, quantity: 1.5 }] }],
+    ['too many units', { items: [{ productId: UUID, quantity: 11 }] }],
+    ['same product twice', { items: [{ productId: UUID, quantity: 1 }, { productId: UUID, quantity: 1 }] }],
+    ['a strange product id', { items: [{ productId: 'x', quantity: 1 }] }],
     ['no body', undefined],
   ])('refuses an order with %s', async (_, body) => {
     const cookie = await h.login('ana@loja.test');
@@ -34,7 +36,7 @@ describe('what the client sees when something goes wrong', () => {
   it('answers 404 for what does not exist', async () => {
     await h.http.get('/products/nope').expect(404);
     await h.http.get('/nope').expect(404);
-    await h.buy(await h.login('ana@loja.test'), 'nope').expect(404);
+    await h.buy(await h.login('ana@loja.test'), randomUUID()).expect(404);
     const team = await h.login('equipe@loja.test');
     await h.http.patch('/admin/products/nope').set('Cookie', team).send({ stock: 1 }).expect(404);
     await h.http.post('/admin/orders/nope/retry').set('Cookie', team).expect(404);

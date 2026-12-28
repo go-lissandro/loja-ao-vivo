@@ -14,7 +14,7 @@ export type Product = z.infer<typeof ProductSchema>;
 
 export const PlaceOrderSchema = z.object({
   items: z
-    .array(z.object({ productId: z.string().min(1), quantity: z.number().int().min(1).max(10) }))
+    .array(z.object({ productId: z.uuid(), quantity: z.number().int().min(1).max(10) }))
     .min(1)
     .max(20)
     .refine((items) => new Set(items.map((i) => i.productId)).size === items.length, 'Produto repetido no pedido'),
@@ -52,14 +52,16 @@ export const MarketplaceEventSchema = z.object({
 export type MarketplaceEvent = z.infer<typeof MarketplaceEventSchema>;
 
 export const UpdateProductSchema = z
-  .object({ stock: z.number().int().min(0).max(1_000_000), priceCents: z.number().int().min(1).max(100_000_000) })
+  // 20 products × 10 units × this price still fits in the total (32-bit integer).
+  .object({ stock: z.number().int().min(0).max(1_000_000), priceCents: z.number().int().min(1).max(10_000_000) })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Nada para atualizar');
 export type UpdateProductInput = z.infer<typeof UpdateProductSchema>;
 
 export const OverviewSchema = z.object({
   orders: z.record(OrderStatusSchema, z.number()),
-  queue: z.object({ waiting: z.number(), active: z.number(), delayed: z.number(), failed: z.number() }),
+  /** Null when Redis does not answer. */
+  queue: z.object({ waiting: z.number(), active: z.number(), delayed: z.number(), failed: z.number() }).nullable(),
   outboxPending: z.number(),
 });
 export type Overview = z.infer<typeof OverviewSchema>;
