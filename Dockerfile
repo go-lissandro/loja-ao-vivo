@@ -1,5 +1,5 @@
 # One file, three images: tools (migrations), api (also the worker) and web.
-FROM node:22-slim AS base
+FROM node:26-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 RUN corepack enable
 WORKDIR /repo
@@ -23,7 +23,7 @@ WORKDIR /repo/apps/api
 USER node
 
 # Production does not install anything: without npm, its flaws do not come along.
-FROM node:22-slim AS runtime
+FROM node:26-slim AS runtime
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn*
 
 FROM runtime AS api
