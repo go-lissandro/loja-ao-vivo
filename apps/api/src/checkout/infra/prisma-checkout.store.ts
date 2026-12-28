@@ -5,10 +5,6 @@ import type { CheckoutStore, CheckoutTransaction, DomainEvent, NewOrder } from '
 class PrismaCheckoutTransaction implements CheckoutTransaction {
   constructor(private readonly tx: Prisma.TransactionClient) {}
 
-  productsByIds(ids: string[]) {
-    return this.tx.product.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, priceCents: true } });
-  }
-
   async createOrder(order: NewOrder): Promise<boolean> {
     // ON CONFLICT DO NOTHING: a simultaneous repeat waits for the first one to finish and gets 0 rows.
     const { count } = await this.tx.order.createMany({
@@ -47,6 +43,13 @@ class PrismaCheckoutTransaction implements CheckoutTransaction {
 
 export class PrismaCheckoutStore implements CheckoutStore {
   constructor(private readonly prisma: PrismaService) {}
+
+  products(ids: string[]) {
+    return this.prisma.product.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true, priceCents: true, stock: true },
+    });
+  }
 
   transaction<T>(work: (tx: CheckoutTransaction) => Promise<T>): Promise<T> {
     return this.prisma.$transaction((tx) => work(new PrismaCheckoutTransaction(tx)), {

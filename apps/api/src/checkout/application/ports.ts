@@ -17,7 +17,6 @@ export type DomainEvent =
 
 /** Everything here happens together or does not happen. */
 export interface CheckoutTransaction {
-  productsByIds(ids: string[]): Promise<PricedProduct[]>;
   /** False when an order with the same dedupeKey already exists. */
   createOrder(order: NewOrder): Promise<boolean>;
   /** Atomic: takes the units only if there are enough. */
@@ -26,6 +25,7 @@ export interface CheckoutTransaction {
 }
 
 export interface CheckoutStore {
+  products(ids: string[]): Promise<(PricedProduct & { stock: number })[]>;
   transaction<T>(work: (tx: CheckoutTransaction) => Promise<T>): Promise<T>;
   findByDedupeKey(key: string): Promise<{ id: string; requestHash: string } | null>;
 }

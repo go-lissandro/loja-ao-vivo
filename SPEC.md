@@ -32,6 +32,7 @@ Numa live, milhares de pessoas abrem a mesma página e compram o mesmo produto n
 | R7 (P5) | O envio ao ERP pode ser repetido sem duplicar | Resposta perdida seguida de nova tentativa deixa 1 registro no ERP |
 | R8 (P6) | Webhook assinado, com resposta rápida e processamento na fila | O mesmo evento 5 vezes gera 1 pedido; assinatura inválida é recusada |
 | R9 (P7) | O status do pedido chega sozinho na tela | A página muda sem recarregar |
+| R11 (P2) | Produto esgotado responde sem abrir transação de escrita | Um pedido sem estoque não grava nada, e o clique repetido de quem comprou a última unidade recebe o mesmo pedido |
 | R10 (P8) | Cliente só vê o próprio pedido; rota nova nasce fechada | Pedido de outra pessoa responde 404 |
 
 ## 3. Fora do escopo
