@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "commonjs", "outDir": "dist", "sourceMap": true, "types": ["node"],
+    "emitDecoratorMetadata": true, "experimentalDecorators": true
+  },
+  "include": ["src", "test", "scripts", "prisma", "vitest.config.mts"]
+}

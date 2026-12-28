@@ -1,0 +1,53 @@
+{
+  "name": "api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "prisma generate && nest build",
+    "dev": "prisma generate && nest build && concurrently -k -n api,worker \"nest start --watch\" \"node --watch dist/worker.js\"",
+    "start": "node dist/main.js",
+    "start:worker": "node dist/worker.js",
+    "typecheck": "prisma generate && tsc --noEmit",
+    "test": "vitest run",
+    "seed": "tsx prisma/seed.ts",
+    "peak": "tsx scripts/peak.ts",
+    "demo:webhook": "tsx scripts/demo-webhook.ts"
+  },
+  "dependencies": {
+    "@loja/contracts": "workspace:*",
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/jwt": "^11.0.0",
+    "@nestjs/platform-express": "^11.2.12",
+    "@prisma/adapter-pg": "^6.19.3",
+    "@prisma/client": "^6.19.3",
+    "bullmq": "^5.0.0",
+    "cookie-parser": "^1.4.7",
+    "ioredis": "^5.8.0",
+    "nestjs-pino": "^4.4.0",
+    "pg": "^8.16.0",
+    "pino-http": "^10.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.24",
+    "@nestjs/testing": "^11.2.12",
+    "@swc/core": "^1.16.30",
+    "@types/autocannon": "^7.12.5",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.15.0",
+    "@types/supertest": "^7.2.1",
+    "autocannon": "^8.0.0",
+    "concurrently": "^9.0.0",
+    "prisma": "^6.19.3",
+    "supertest": "^7.3.2",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,104 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum Channel {
+  STORE
+  MARKETPLACE
+}
+
+enum OrderStatus {
+  RECEIVED
+  INTEGRATED
+  NEEDS_ATTENTION
+}
+
+model User {
+  id           String  @id @default(uuid())
+  email        String  @unique
+  name         String
+  passwordHash String
+  role         Role    @default(CUSTOMER)
+  orders       Order[]
+}
+
+/// stock also has CHECK (stock >= 0) in the migration: the last line of defence.
+model Product {
+  id          String      @id @default(uuid())
+  slug        String      @unique
+  name        String
+  description String
+  priceCents  Int
+  stock       Int
+  tone        String
+  position    Int         @default(0)
+  items       OrderItem[]
+}
+
+model Order {
+  id              String      @id
+  channel         Channel     @default(STORE)
+  userId          String?
+  user            User?       @relation(fields: [userId], references: [id])
+  /// Who is buying plus the key sent by the client. Unique: the same purchase never enters twice.
+  dedupeKey       String      @unique
+  requestHash     String
+  status          OrderStatus @default(RECEIVED)
+  totalCents      Int
+  erpReference    String?
+  attentionReason String?
+  createdAt       DateTime    @default(now())
+  items           OrderItem[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id             String  @id @default(uuid())
+  orderId        String
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product @relation(fields: [productId], references: [id])
+  name           String
+  quantity       Int
+  unitPriceCents Int
+
+  @@index([orderId])
+}
+
+/// Written in the same transaction as the fact it announces. The worker moves it to the queue.
+model OutboxEvent {
+  id          String    @id @default(uuid())
+  type        String
+  payload     Json
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  @@index([publishedAt, createdAt])
+}
+
+model WebhookEvent {
+  eventId    String   @id
+  payload    Json
+  receivedAt DateTime @default(now())
+}
+
+/// Stands in for the ERP's own database. The store never reads this table.
+model ErpSalesOrder {
+  id         Int      @id @default(autoincrement())
+  externalId String   @unique
+  totalCents Int
+  createdAt  DateTime @default(now())
+}
