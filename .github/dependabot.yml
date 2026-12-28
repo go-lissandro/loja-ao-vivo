@@ -10,3 +10,5 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    # A new major of Node goes in on purpose, together with package.json and the CI.
+    ignore: [{ dependency-name: node, update-types: ['version-update:semver-major'] }]
